@@ -1,0 +1,2237 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Game Card Sort - Unsur, Senyawa, dan Campuran</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
+  <style>
+    @font-face {
+      font-family: 'Funtastic';
+      src: url('fonts/Funtastic.woff2') format('woff2'),
+           url('fonts/Funtastic.ttf') format('truetype'),
+           url('fonts/Funtastic.otf') format('opentype');
+      font-weight: normal;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    input, textarea, select {
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+      overscroll-behavior: none;
+    }
+
+    body {
+      font-family: 'Nunito', sans-serif;
+      background: #143d6b;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      transition: background 0.25s ease;
+    }
+
+    body[data-theme="cream"] { background: #a87b00; }
+    body[data-theme="pink"]  { background: #9b3574; }
+
+    .app-container {
+      --bg-color: #49aee9;
+      --bg-image: url('images/bg-biru.png');
+      --accent-dark: #0f3a6e;
+      --accent-mid: #3788d0;
+      --accent-soft: #edf5ff;
+      --accent-box: #c8e5ff;
+      --border-soft: #3788d0;
+      --text-muted: #164982;
+      --card-bg: #ffffff;
+
+      width: 100%;
+      max-width: 430px;
+      height: 100vh;
+      height: 100dvh;
+      max-height: 932px;
+      position: relative;
+      transform: translateZ(0);
+      background-color: var(--bg-color);
+      background-image: var(--bg-image);
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.38);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: background-color 0.25s ease;
+    }
+
+    .app-container[data-theme="cream"] {
+      --bg-color: #ffe48f;
+      --bg-image: url('images/bg-cream.png');
+      --accent-dark: #6b4100;
+      --accent-mid: #d98200;
+      --accent-soft: #fffbec;
+      --accent-box: #fff7ca;
+      --border-soft: #d9a13b;
+      --text-muted: #7a5210;
+      --card-bg: #ffffff;
+    }
+
+    .app-container[data-theme="pink"] {
+      --bg-color: #fface1;
+      --bg-image: url('images/bg-pink.png');
+      --accent-dark: #751953;
+      --accent-mid: #d14d9f;
+      --accent-soft: #fff3fa;
+      --accent-box: #ffe4f4;
+      --border-soft: #d87ab4;
+      --text-muted: #8a2c67;
+      --card-bg: #ffffff;
+    }
+
+    .bg-animations {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 1;
+    }
+
+    .atom-spin {
+      position: absolute;
+      opacity: 0.22;
+      will-change: transform;
+    }
+
+    .atom-1 { top: 2%;  left: 10%;  width: 12%; animation: spinCW 16s linear infinite; }
+    .atom-2 { top: 3%;  right: 12%; width: 13%; animation: spinCCW 20s linear infinite; }
+    .atom-3 { top: 25%; left: -3%;  width: 15%; animation: spinCCW 24s linear infinite; }
+    .atom-4 { top: 27%; right: -3%; width: 14%; animation: spinCW 18s linear infinite; }
+    .atom-5 { top: 53%; left: -2%;  width: 10%; animation: spinCW 14s linear infinite; }
+    .atom-6 { top: 54%; right: -2%; width: 11%; animation: spinCCW 17s linear infinite; }
+
+    .scientist-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 2;
+      transition: opacity 0.25s ease;
+    }
+
+    .scientist-layer.hidden {
+      opacity: 0;
+      visibility: hidden;
+    }
+
+    .scientist-img {
+      position: absolute;
+      bottom: 8%;
+      left: 6%;
+      width: 24%;
+      max-width: 102px;
+      height: auto;
+      display: block;
+      animation: swaySoft 3.2s ease-in-out infinite;
+    }
+
+    .bg-foreground {
+      position: fixed;
+      bottom: -2%;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 128%;
+      max-width: none;
+      pointer-events: none;
+      z-index: 3;
+    }
+
+    .bg-foreground img {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    @keyframes spinCW {
+      from { transform: rotate(0deg); }
+      to   { transform: rotate(360deg); }
+    }
+    @keyframes spinCCW {
+      from { transform: rotate(360deg); }
+      to   { transform: rotate(0deg); }
+    }
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50%      { transform: translateY(-6px); }
+    }
+    @keyframes swaySoft {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50%      { transform: translateY(-4px) rotate(1.5deg); }
+    }
+    @keyframes popIn {
+      0%   { transform: scale(0.95); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    @keyframes menuDrop {
+      0%   { transform: translateY(-8px) scale(0.95); opacity: 0; }
+      100% { transform: translateY(0) scale(1); opacity: 1; }
+    }
+    @keyframes binBounce {
+      0%   { transform: scale(1); }
+      40%  { transform: scale(1.1); }
+      70%  { transform: scale(0.96); }
+      100% { transform: scale(1); }
+    }
+    @keyframes shakeShort {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-5px); }
+      40%, 80% { transform: translateX(5px); }
+    }
+    @keyframes pulseBtn {
+      0%, 100% { transform: scale(1); }
+      50%      { transform: scale(1.025); }
+    }
+    @keyframes btnShine {
+      0%, 60% { left: -120%; }
+      100%    { left: 160%; }
+    }
+    @keyframes btnPop {
+      0%   { transform: scale(0.95) translateY(1px); }
+      55%  { transform: scale(1.04) translateY(-1px); }
+      100% { transform: scale(1) translateY(0); }
+    }
+    @keyframes rippleExpand {
+      to { transform: scale(3.2); opacity: 0; }
+    }
+    @keyframes trophyGlowAura {
+      0%, 100% { transform: translate(-50%, -50%) scale(0.95); opacity: 0.55; }
+      50%      { transform: translate(-50%, -50%) scale(1.18); opacity: 0.95; }
+    }
+    @keyframes trophyShimmer {
+      0%, 100% {
+        filter: drop-shadow(0 0 8px rgba(255, 223, 89, 0.7))
+                drop-shadow(0 6px 10px rgba(0, 0, 0, 0.2))
+                brightness(1);
+      }
+      50% {
+        filter: drop-shadow(0 0 20px rgba(255, 235, 115, 1))
+                drop-shadow(0 0 32px rgba(255, 196, 0, 0.75))
+                brightness(1.1);
+      }
+    }
+
+    .shake-warn { animation: shakeShort 0.34s ease; }
+
+    .screen {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      width: 100%;
+      height: 100%;
+      padding: clamp(8px, 1.6vh, 13px) 8px clamp(8px, 1.6vh, 13px);
+      position: relative;
+      z-index: 4;
+      overflow: hidden;
+      animation: popIn 0.22s ease-out;
+    }
+
+    .screen.active { display: flex; }
+
+    .title-img {
+      width: 84%;
+      max-width: 300px;
+      max-height: 19vh;
+      object-fit: contain;
+      display: block;
+      margin: 4px auto clamp(8px, 1.8vh, 14px);
+      filter: drop-shadow(0 5px 10px rgba(15, 58, 110, 0.28));
+      animation: floatSlow 3.5s ease-in-out infinite;
+      flex-shrink: 0;
+    }
+
+    .title-img-sm {
+      width: 78%;
+      max-width: 280px;
+      max-height: 7.5vh;
+      object-fit: contain;
+      display: block;
+      margin: 2px auto 4px;
+      filter: drop-shadow(0 4px 8px rgba(15, 58, 110, 0.28));
+      flex-shrink: 0;
+    }
+
+    .font-funtastic {
+      font-family: 'Funtastic', 'Fredoka', cursive, sans-serif;
+      letter-spacing: 1px;
+    }
+
+    .white-panel {
+      width: 100%;
+      background: rgba(255, 255, 255, 0.97);
+      border: 2.5px solid #111827;
+      border-radius: 20px;
+      padding: clamp(8px, 1.3vh, 12px) 8px;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.18);
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    /* ============ LAYAR 1: BERANDA ============ */
+    #screen-start {
+      justify-content: flex-start;
+      padding: clamp(12px, 2.8vh, 26px) 12px clamp(10px, 2vh, 16px);
+      overflow-y: auto;
+      touch-action: pan-y;
+    }
+
+    .form-card {
+      width: 92%;
+      background: #ffffff;
+      border: 2px solid #0f3a6e;
+      border-radius: 18px;
+      padding: clamp(12px, 2vh, 18px) 15px;
+      box-shadow: 0 10px 25px rgba(15, 58, 110, 0.22);
+      margin-bottom: clamp(10px, 1.8vh, 16px);
+      flex-shrink: 0;
+    }
+
+    .form-group { margin-bottom: clamp(8px, 1.4vh, 12px); }
+    .form-group:last-of-type { margin-bottom: 0; }
+
+    .form-group label {
+      display: block;
+      color: var(--accent-dark);
+      font-weight: 900;
+      font-size: clamp(0.84rem, 1.95vh, 0.95rem);
+      margin-bottom: 4px;
+    }
+
+    .form-group input[type="text"],
+    .form-group select {
+      width: 100%;
+      padding: clamp(8px, 1.25vh, 10px) 12px;
+      border-radius: 10px;
+      border: 1.8px solid var(--border-soft);
+      background: var(--accent-soft);
+      font-family: 'Nunito', sans-serif;
+      font-size: clamp(0.84rem, 1.8vh, 0.94rem);
+      font-weight: 800;
+      color: var(--accent-dark);
+      outline: none;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .form-group select {
+      cursor: pointer;
+    }
+
+    .form-group select.pertemuan-p1 { background: #c8e5ff; color: #0f3d77; border-color: #3788d0; }
+    .form-group select.pertemuan-p2 { background: #fff7ca; color: #5c3c00; border-color: #d9a13b; }
+    .form-group select.pertemuan-p3 { background: #ffcae9; color: #6e1a4f; border-color: #d87ab4; }
+
+    .form-group input[type="text"]:focus,
+    .form-group select:focus {
+      border-color: var(--accent-dark);
+      background: #ffffff;
+    }
+
+    .field-invalid {
+      border: 2.2px solid #dc2626 !important;
+      background: #fef2f2 !important;
+    }
+
+    .pesan-validasi {
+      display: none;
+      margin-top: 8px;
+      padding: 6px 10px;
+      border-radius: 10px;
+      border: 1.5px solid #dc2626;
+      background: #fef2f2;
+      color: #991b1b;
+      font-size: clamp(0.72rem, 1.55vh, 0.8rem);
+      font-weight: 800;
+      line-height: 1.3;
+      text-align: center;
+    }
+
+    .pesan-validasi.tampil {
+      display: block;
+    }
+
+    .btn {
+      position: relative;
+      overflow: hidden;
+      font-family: 'Nunito', sans-serif;
+      font-weight: 900;
+      border: 2px solid #111827;
+      border-radius: 999px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.1s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.1s ease, filter 0.12s ease, opacity 0.15s ease;
+      box-shadow: 0 1px 0 #0f294a, 0 2px 4px rgba(0, 0, 0, 0.15);
+      flex-shrink: 0;
+    }
+
+    .btn::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -120%;
+      width: 60%;
+      height: 100%;
+      background: linear-gradient(115deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.45) 50%, rgba(255,255,255,0) 100%);
+      transform: skewX(-20deg);
+      pointer-events: none;
+    }
+
+    .btn-pulse::after { animation: btnShine 2.8s ease-in-out infinite; }
+    .btn:active {
+      transform: translateY(1px) scale(0.97);
+      box-shadow: 0 0 0 #0f294a, 0 1px 2px rgba(0, 0, 0, 0.12);
+      filter: brightness(1.06);
+    }
+    .btn:disabled { opacity: 0.52; cursor: not-allowed; }
+    .btn.btn-belum-siap { opacity: 0.62; filter: grayscale(0.25); }
+    .btn.clicked-pop { animation: btnPop 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); }
+
+    .btn-ripple {
+      position: absolute;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.55);
+      transform: scale(0);
+      pointer-events: none;
+      animation: rippleExpand 0.48s ease-out forwards;
+    }
+
+    .btn-green {
+      background: linear-gradient(180deg, #62c42a 0%, #2f9623 100%);
+      color: #ffffff;
+      padding: clamp(9px, 1.45vh, 12px) 26px;
+      font-size: clamp(0.88rem, 1.95vh, 1.02rem);
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+      box-shadow: 0 1px 0 #1c6314, 0 2px 4px rgba(0, 0, 0, 0.15);
+    }
+
+    .btn-orange {
+      background: linear-gradient(180deg, #ffca3a 0%, #f5921d 100%);
+      color: #ffffff;
+      padding: clamp(7px, 1.2vh, 10px) 16px;
+      font-size: clamp(0.8rem, 1.75vh, 0.92rem);
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+      box-shadow: 0 1px 0 #b86209, 0 2px 4px rgba(0, 0, 0, 0.15);
+    }
+
+    .btn-blue {
+      background: linear-gradient(180deg, #3b9eff 0%, #1565c0 100%);
+      color: #ffffff;
+      padding: clamp(7px, 1.2vh, 10px) 16px;
+      font-size: clamp(0.8rem, 1.75vh, 0.92rem);
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+      box-shadow: 0 1px 0 #0c3d7a, 0 2px 4px rgba(0, 0, 0, 0.15);
+    }
+
+    .btn-pulse { animation: pulseBtn 2.2s ease-in-out infinite; }
+
+    .credit-pill {
+      margin-top: auto;
+      background: #ffffff;
+      color: #0f3a6e;
+      font-weight: 800;
+      font-size: clamp(0.75rem, 1.65vh, 0.85rem);
+      padding: 4px 20px;
+      border-radius: 999px;
+      border: 2px solid #111827;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.14);
+      flex-shrink: 0;
+    }
+
+    /* ============ TOPBAR & MENU HAMBURGER ============ */
+    .game-topbar {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 2px 4px 0;
+      position: relative;
+      z-index: 30;
+      flex-shrink: 0;
+      gap: 8px;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .hamburger-btn {
+      background: transparent;
+      border: none;
+      width: 32px;
+      height: 28px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 3px 2px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .hamburger-btn:active { transform: scale(0.9); }
+
+    .hamburger-btn span {
+      display: block;
+      width: 100%;
+      height: 4px;
+      background: #111827;
+      border-radius: 4px;
+    }
+
+    .hud-info {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.15;
+      min-width: 0;
+    }
+
+    .hud-score {
+      color: #111827;
+      font-weight: 900;
+      font-size: clamp(0.96rem, 2.2vh, 1.14rem);
+    }
+
+    .hud-sub {
+      color: #111827;
+      font-weight: 800;
+      font-size: clamp(0.7rem, 1.45vh, 0.78rem);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .btn-finish-top {
+      border-radius: 10px;
+      padding: clamp(6px, 0.95vh, 8px) clamp(14px, 4vw, 24px);
+      font-size: clamp(0.8rem, 1.75vh, 0.92rem);
+    }
+
+    .game-menu-dropdown {
+      display: none;
+      position: absolute;
+      top: 40px;
+      left: 4px;
+      width: 195px;
+      background: #ffffff;
+      border: 2.2px solid #111827;
+      border-radius: 16px;
+      padding: 8px;
+      box-shadow: 0 10px 24px rgba(15, 58, 110, 0.28);
+      flex-direction: column;
+      gap: 6px;
+      z-index: 60;
+      animation: menuDrop 0.18s ease-out;
+    }
+
+    .game-menu-dropdown.open { display: flex; }
+
+    .menu-item {
+      width: 100%;
+      background: var(--accent-soft);
+      border: 1.6px solid var(--border-soft);
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-family: 'Nunito', sans-serif;
+      font-size: 0.86rem;
+      font-weight: 800;
+      color: var(--accent-dark);
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .menu-item:active { transform: scale(0.97); }
+
+    /* ============ LAYAR 2: GAME CARD SORT ============ */
+    .wadah-utama-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin: clamp(2px, 0.7vh, 6px) auto clamp(4px, 0.9vh, 8px);
+      flex-shrink: 0;
+    }
+
+    .bin-zone {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 2px 8px 10px;
+      border-radius: 14px;
+      cursor: pointer;
+      transition: transform 0.15s ease, filter 0.15s ease;
+    }
+
+    .bin-zone img {
+      width: clamp(86px, 13vh, 122px);
+      height: auto;
+      object-fit: contain;
+      display: block;
+      pointer-events: none;
+    }
+
+    .bin-zone.drag-over {
+      transform: scale(1.08) translateY(-3px);
+      filter: drop-shadow(0 0 12px #ffe066);
+    }
+
+    .bin-zone.just-dropped { animation: binBounce 0.35s ease; }
+
+    .bin-count {
+      position: absolute;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      background: linear-gradient(180deg, #ffd85a 0%, #f59e0b 100%);
+      color: #111827;
+      border: 2px solid #111827;
+      font-size: 0.8rem;
+      font-weight: 900;
+      padding: 1px 14px;
+      border-radius: 999px;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+      white-space: nowrap;
+    }
+
+    .game-panel {
+      width: 100%;
+      flex: 1;
+      min-height: 0;
+      padding: 7px 5px;
+      margin-bottom: 4px;
+    }
+
+    .panel-title {
+      text-align: center;
+      color: var(--accent-dark);
+      font-weight: 900;
+      font-size: clamp(0.9rem, 1.95vh, 1.06rem);
+      margin-bottom: 1px;
+      flex-shrink: 0;
+    }
+
+    .panel-desc {
+      text-align: center;
+      color: var(--text-muted);
+      font-weight: 800;
+      font-size: clamp(0.66rem, 1.4vh, 0.76rem);
+      margin-bottom: 3px;
+      flex-shrink: 0;
+      line-height: 1.22;
+    }
+
+    .pesan-wadah {
+      text-align: center;
+      font-size: clamp(0.65rem, 1.38vh, 0.74rem);
+      font-weight: 800;
+      color: var(--text-muted);
+      min-height: 17px;
+      margin-bottom: 4px;
+      flex-shrink: 0;
+      padding: 1px 6px;
+      border-radius: 8px;
+      line-height: 1.25;
+    }
+
+    .pesan-wadah.error-msg {
+      background: #fef2f2;
+      color: #991b1b;
+      border: 1.2px solid #dc2626;
+      padding: 3px 6px;
+    }
+
+    .pesan-wadah.ok-msg {
+      background: #dcfce7;
+      color: #166534;
+      border: 1.2px solid #4ade80;
+      padding: 3px 6px;
+    }
+
+    /* ============ KARTU BARU (MENTAHAN FOTO POLOS + BINGKAI + LABEL) ============ */
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      grid-template-rows: repeat(4, minmax(76px, 1fr));
+      gap: 5px 4px;
+      align-content: space-evenly;
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      touch-action: pan-y;
+      padding: 2px 1px;
+    }
+
+    .card-item {
+      width: 100%;
+      height: 100%;
+      max-height: 112px;
+      align-self: center;
+      background: linear-gradient(180deg, var(--accent-soft) 0%, var(--accent-box) 100%);
+      border: 2px solid var(--border-soft);
+      border-radius: 10px;
+      padding: 3px 2px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      text-align: center;
+      color: var(--accent-dark);
+      cursor: grab;
+      touch-action: none;
+      overflow: hidden;
+      box-shadow: 0 2px 4px rgba(15, 58, 110, 0.14);
+      transition: transform 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease, opacity 0.15s ease;
+    }
+
+    .card-item.tanpa-foto {
+      padding: 4px 2px;
+    }
+
+    .kartu-foto-wrap {
+      width: 100%;
+      flex: 1 1 0;
+      min-height: 0;
+      max-height: 68%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      padding: 1px;
+    }
+
+    .card-item img.kartu-img {
+      width: 100%;
+      height: 100%;
+      max-width: 66px;
+      max-height: 66px;
+      object-fit: contain;
+      border-radius: 8px;
+      display: block;
+      pointer-events: none;
+    }
+
+    .kartu-label {
+      width: 100%;
+      flex-shrink: 0;
+      min-height: 22px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 0 1px;
+    }
+
+    .kartu-nama {
+      font-size: clamp(0.45rem, 1.05vh, 0.56rem);
+      line-height: 1.06;
+      font-weight: 900;
+      color: var(--accent-dark);
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+
+    .kartu-nama.nama-panjang {
+      font-size: clamp(0.4rem, 0.92vh, 0.48rem);
+      line-height: 1.04;
+    }
+
+    .kartu-label .formula {
+      font-size: clamp(0.41rem, 0.94vh, 0.5rem);
+      font-weight: 900;
+      margin-top: 1px;
+      line-height: 1.04;
+      white-space: nowrap;
+      color: var(--accent-dark);
+    }
+
+    .kartu-label .formula.formula-panjang {
+      font-size: clamp(0.35rem, 0.8vh, 0.43rem);
+      letter-spacing: -0.2px;
+    }
+
+    .kartu-label sub { font-size: 0.72em; line-height: 0; }
+
+    .card-item.terpilih {
+      border-color: #111827;
+      transform: scale(1.04);
+      box-shadow: 0 0 0 2px #ffd85a;
+      z-index: 5;
+    }
+
+    .card-item.dragging-ghost {
+      position: fixed;
+      z-index: 9999;
+      pointer-events: none;
+      transform: scale(1.08) rotate(-2deg);
+      box-shadow: 0 14px 26px rgba(0, 0, 0, 0.32);
+      background: linear-gradient(180deg, #edf5ff 0%, #c8e5ff 100%);
+      border-color: #f5921d;
+    }
+
+    body[data-theme="cream"] .card-item.dragging-ghost {
+      background: linear-gradient(180deg, #fffbec 0%, #fff7ca 100%);
+    }
+
+    body[data-theme="pink"] .card-item.dragging-ghost {
+      background: linear-gradient(180deg, #fff3fa 0%, #ffe4f4 100%);
+    }
+
+    .card-item.placeholder { opacity: 0.2; }
+
+    /* ============ LAYAR 3: PERMAINAN SELESAI ============ */
+    .trophy-wrap {
+      position: relative;
+      z-index: 2;
+      margin-bottom: -24px;
+      animation: floatSlow 2.6s ease-in-out infinite;
+      flex-shrink: 0;
+    }
+
+    .trophy-wrap::before {
+      content: '';
+      position: absolute;
+      top: 46%;
+      left: 50%;
+      width: clamp(92px, 14vh, 130px);
+      height: clamp(92px, 14vh, 130px);
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255,245,160,0.9) 0%, rgba(255,210,50,0.45) 45%, rgba(255,200,0,0) 72%);
+      z-index: -1;
+      pointer-events: none;
+      animation: trophyGlowAura 2.2s ease-in-out infinite;
+    }
+
+    .trophy-wrap img {
+      height: clamp(58px, 10vh, 86px);
+      width: auto;
+      display: block;
+      animation: trophyShimmer 2.2s ease-in-out infinite;
+    }
+
+    .result-panel {
+      flex: 1;
+      min-height: 0;
+      padding: 26px 10px 10px;
+      margin-bottom: 8px;
+      justify-content: flex-start;
+    }
+
+    .score-banner {
+      text-align: center;
+      font-size: clamp(1.4rem, 3.1vh, 1.9rem);
+      font-weight: 700;
+      color: #ffc82c;
+      -webkit-text-stroke: 4px #0f3a6e;
+      paint-order: stroke fill;
+      text-shadow: 0 3px 0 #0f3a6e;
+      margin-bottom: 2px;
+      line-height: 1.15;
+      flex-shrink: 0;
+    }
+
+    .player-meta {
+      text-align: center;
+      font-size: clamp(0.72rem, 1.55vh, 0.82rem);
+      font-weight: 800;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+      flex-shrink: 0;
+    }
+
+    .status-sheet-wrap {
+      text-align: center;
+      font-size: 0.72rem;
+      font-weight: 800;
+      margin-bottom: 6px;
+      flex-shrink: 0;
+      padding: 4px 8px;
+      border-radius: 10px;
+      background: var(--accent-soft);
+      color: var(--accent-dark);
+      border: 1px solid var(--border-soft);
+    }
+
+    .status-sheet-wrap.ok { background: #dcfce7; color: #166534; border-color: #4ade80; }
+    .status-sheet-wrap.err { background: #fee2e2; color: #991b1b; border-color: #f87171; }
+
+    .result-box {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      background: var(--accent-soft);
+      border: 1.8px solid var(--border-soft);
+      border-radius: 14px;
+      padding: 8px 10px;
+      overflow-y: auto;
+      touch-action: pan-y;
+    }
+
+    .result-box img {
+      width: clamp(46px, 7.5vh, 62px);
+      height: auto;
+      flex-shrink: 0;
+    }
+
+    .result-list {
+      list-style: none;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: clamp(0.72rem, 1.55vh, 0.82rem);
+      font-weight: 800;
+      color: var(--accent-dark);
+    }
+
+    .result-list li {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 8px;
+      border-radius: 8px;
+      background: #ffffff;
+      border-left: 4px solid #94a3b8;
+    }
+
+    .result-list li.benar {
+      border-left-color: #16a34a;
+      background: #f0fdf4;
+      color: #14532d;
+    }
+
+    .result-list li.salah {
+      border-left-color: #dc2626;
+      background: #fef2f2;
+      color: #7f1d1d;
+    }
+
+    .tag-status {
+      font-size: 0.68rem;
+      font-weight: 900;
+      padding: 1px 6px;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
+
+    .tag-status.benar { background: #dcfce7; color: #166534; }
+    .tag-status.salah { background: #fee2e2; color: #991b1b; }
+
+    .action-row {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 2px;
+      flex-shrink: 0;
+    }
+
+    .action-row .btn {
+      padding: clamp(7px, 1.15vh, 10px) 8px;
+      font-size: clamp(0.76rem, 1.65vh, 0.86rem);
+      line-height: 1.15;
+      text-align: center;
+    }
+
+    .action-full {
+      width: 100%;
+      margin-top: 6px;
+      flex-shrink: 0;
+    }
+
+    /* ============ LAYAR 4: EVALUASI LENGKAP ============ */
+    .eval-panel {
+      flex: 1;
+      min-height: 0;
+      margin-bottom: 8px;
+      padding: 10px;
+    }
+
+    #eval-container {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      overflow-y: auto;
+      touch-action: pan-y;
+    }
+
+    .eval-box {
+      background: var(--accent-box);
+      border: 2px solid var(--border-soft);
+      border-radius: 14px;
+      padding: 10px 12px;
+      color: var(--accent-dark);
+      font-weight: 800;
+      font-size: clamp(0.76rem, 1.7vh, 0.88rem);
+      line-height: 1.45;
+    }
+
+    .eval-box-title {
+      font-weight: 900;
+      margin-bottom: 4px;
+      color: #111827;
+    }
+
+    .eval-list {
+      padding-left: 18px;
+    }
+
+    .eval-list li {
+      margin-bottom: 3px;
+    }
+
+    /* ============ LAYAR 5: SOAL LITERASI SAINS ============ */
+    .literasi-panel {
+      width: 100%;
+      flex: 1;
+      min-height: 0;
+      margin: 6px 0 6px;
+      padding: 10px 11px;
+      justify-content: space-between;
+    }
+
+    .literasi-title-wrap {
+      text-align: center;
+      margin-bottom: 6px;
+      flex-shrink: 0;
+    }
+
+    .literasi-main-title {
+      color: var(--accent-dark);
+      font-weight: 900;
+      font-size: clamp(0.95rem, 2.15vh, 1.12rem);
+      letter-spacing: 0.4px;
+    }
+
+    .literasi-indikator {
+      display: inline-block;
+      margin-top: 3px;
+      background: var(--accent-box);
+      color: var(--accent-dark);
+      border: 1.5px solid var(--border-soft);
+      border-radius: 999px;
+      padding: 2px 10px;
+      font-size: clamp(0.68rem, 1.45vh, 0.76rem);
+      font-weight: 800;
+    }
+
+    .literasi-scroll {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      touch-action: pan-y;
+      -webkit-overflow-scrolling: touch;
+      padding-right: 2px;
+    }
+
+    .kotak-bacaan {
+      background: var(--accent-soft);
+      border: 1.8px solid var(--border-soft);
+      border-radius: 12px;
+      padding: 9px 10px;
+      color: #111827;
+      font-size: clamp(0.76rem, 1.65vh, 0.85rem);
+      font-weight: 700;
+      line-height: 1.45;
+      margin-bottom: 8px;
+    }
+
+    .judul-bacaan {
+      color: var(--accent-dark);
+      font-weight: 900;
+      margin-bottom: 4px;
+    }
+
+    .tabel-wrap {
+      width: 100%;
+      overflow-x: auto;
+      margin-top: 6px;
+    }
+
+    .tabel-literasi {
+      width: 100%;
+      border-collapse: collapse;
+      background: #ffffff;
+      font-size: clamp(0.65rem, 1.35vh, 0.74rem);
+      line-height: 1.28;
+    }
+
+    .tabel-literasi th,
+    .tabel-literasi td {
+      border: 1.4px solid var(--border-soft);
+      padding: 5px 6px;
+      text-align: left;
+      vertical-align: top;
+      color: #111827;
+    }
+
+    .tabel-literasi th {
+      background: var(--accent-box);
+      color: var(--accent-dark);
+      font-weight: 900;
+    }
+
+    .teks-pertanyaan {
+      color: var(--accent-dark);
+      font-weight: 900;
+      font-size: clamp(0.78rem, 1.7vh, 0.88rem);
+      line-height: 1.38;
+      margin-bottom: 7px;
+    }
+
+    .input-jawaban-literasi {
+      width: 100%;
+      min-height: 112px;
+      resize: vertical;
+      border-radius: 12px;
+      border: 2px solid var(--border-soft);
+      background: #ffffff;
+      padding: 9px 11px;
+      font-family: 'Nunito', sans-serif;
+      font-size: clamp(0.8rem, 1.7vh, 0.9rem);
+      font-weight: 700;
+      color: #111827;
+      outline: none;
+    }
+
+    .input-jawaban-literasi:focus {
+      border-color: var(--accent-dark);
+    }
+
+    .pesan-literasi {
+      display: none;
+      margin-top: 7px;
+      padding: 5px 9px;
+      border-radius: 10px;
+      border: 1.5px solid #dc2626;
+      background: #fef2f2;
+      color: #991b1b;
+      font-size: clamp(0.7rem, 1.48vh, 0.78rem);
+      font-weight: 800;
+      text-align: center;
+      flex-shrink: 0;
+    }
+
+    .pesan-literasi.tampil { display: block; }
+
+    .nav-literasi {
+      display: grid;
+      grid-template-columns: 1fr 1.35fr;
+      gap: 8px;
+      margin-top: 8px;
+      flex-shrink: 0;
+    }
+
+    /* ============ LAYAR 6: MISI SELESAI ============ */
+    #screen-misi {
+      justify-content: center;
+      padding-bottom: 18vh;
+    }
+
+    .misi-card {
+      width: 90%;
+      background: rgba(255, 255, 255, 0.96);
+      border: 3px solid #111827;
+      border-radius: 22px;
+      padding: 26px 18px;
+      text-align: center;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.22);
+    }
+
+    .misi-judul {
+      font-size: clamp(1.7rem, 3.8vh, 2.2rem);
+      font-weight: 700;
+      color: #ffc82c;
+      -webkit-text-stroke: 4px var(--accent-dark);
+      paint-order: stroke fill;
+      text-shadow: 0 3px 0 var(--accent-dark);
+      margin-bottom: 6px;
+      line-height: 1.15;
+    }
+
+    .misi-sub {
+      color: var(--accent-dark);
+      font-weight: 900;
+      font-size: clamp(1rem, 2.3vh, 1.25rem);
+      margin-bottom: 12px;
+    }
+
+    .misi-info {
+      font-size: 0.8rem;
+      font-weight: 800;
+      color: var(--text-muted);
+      margin-bottom: 16px;
+      line-height: 1.35;
+    }
+
+    .hidden-el { display: none !important; }
+  </style>
+</head>
+<body data-theme="biru">
+  <audio id="bgm-audio" src="audio/bgm.mp3" loop preload="auto"></audio>
+
+  <div class="app-container" id="app-container" data-theme="biru">
+    <div class="bg-animations" aria-hidden="true">
+      <img src="images/unsur.png" class="atom-spin atom-1" alt="" />
+      <img src="images/unsur.png" class="atom-spin atom-2" alt="" />
+      <img src="images/unsur.png" class="atom-spin atom-3" alt="" />
+      <img src="images/unsur.png" class="atom-spin atom-4" alt="" />
+      <img src="images/unsur.png" class="atom-spin atom-5" alt="" />
+      <img src="images/unsur.png" class="atom-spin atom-6" alt="" />
+    </div>
+
+    <div class="scientist-layer" id="scientist-layer" aria-hidden="true">
+      <img src="images/orang.png" alt="Ilustrasi Ilmuwan" class="scientist-img" />
+    </div>
+
+    <div class="bg-foreground" aria-hidden="true">
+      <img id="bg-depan-img" src="images/bg_dpn-biru.png" alt="" />
+    </div>
+
+    <!-- LAYAR 1: BERANDA -->
+    <section id="screen-start" class="screen active">
+      <img src="images/judul.png" alt="Game Card Sort - Unsur, Senyawa, dan Campuran" class="title-img" />
+
+      <div class="form-card" id="start-form-card">
+        <div class="form-group">
+          <label for="input-nama">Masukkan Namamu</label>
+          <input type="text" id="input-nama" placeholder="Ketik namamu..." autocomplete="off" />
+        </div>
+        <div class="form-group">
+          <label for="input-kelas">Kelas</label>
+          <input type="text" id="input-kelas" placeholder="Contoh: VIII-A" autocomplete="off" />
+        </div>
+        <div class="form-group">
+          <label for="select-mode">Pilih Mode</label>
+          <select id="select-mode">
+            <option value="">-- Pilih Mode --</option>
+            <option value="cardsort">Game Card Sort</option>
+            <option value="literasi">Soal Tes Literasi Sains</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="select-pertemuan">Pilih Pertemuan</label>
+          <select id="select-pertemuan">
+            <option value="">-- Pilih Pertemuan --</option>
+            <option value="p1">Pertemuan 1: Unsur</option>
+            <option value="p2">Pertemuan 2: Senyawa</option>
+            <option value="p3">Pertemuan 3: Campuran &amp; Pemisahan</option>
+          </select>
+        </div>
+        <div class="pesan-validasi" id="validasi-start" role="alert"></div>
+      </div>
+
+      <button class="btn btn-green btn-pulse" id="btn-start">MULAI BERMAIN</button>
+
+      <div class="credit-pill">Oleh Faidatul Mawaddah</div>
+    </section>
+
+    <!-- LAYAR 2: GAME CARD SORT -->
+    <section id="screen-game" class="screen">
+      <div class="game-topbar">
+        <div class="topbar-left">
+          <button class="hamburger-btn" id="btn-game-menu" aria-label="Buka Menu">
+            <span></span><span></span><span></span>
+          </button>
+          <div class="hud-info">
+            <div class="hud-score">Poin: <span id="live-score">0</span></div>
+            <div class="hud-sub" id="game-pertemuan-label">Pertemuan 1: Unsur</div>
+          </div>
+        </div>
+
+        <button class="btn btn-orange btn-finish-top btn-belum-siap" id="btn-finish" aria-disabled="true">Selesai</button>
+
+        <div class="game-menu-dropdown" id="game-menu-dropdown">
+          <button class="menu-item" id="menu-toggle-audio">Nyalakan Audio</button>
+          <button class="menu-item" id="menu-reset">Reset Permainan</button>
+          <button class="menu-item" id="menu-home">Kembali ke Menu</button>
+        </div>
+      </div>
+
+      <div class="wadah-utama-wrap">
+        <div class="bin-zone" id="target-bin">
+          <img id="target-bin-img" src="images/bin-unsur.png" alt="Wadah" />
+          <span class="bin-count" id="target-bin-count">0/10</span>
+        </div>
+      </div>
+
+      <div class="white-panel game-panel">
+        <div class="panel-title">TUMPUKAN KARTU</div>
+        <div class="panel-desc" id="game-panel-desc">Seret dan cocokkan 10 kartu unsur ke wadah yang benar!</div>
+        <div class="pesan-wadah" id="pesan-wadah" role="status"></div>
+        <div class="cards-grid" id="cards-grid"></div>
+      </div>
+    </section>
+
+    <!-- LAYAR 3: PERMAINAN SELESAI -->
+    <section id="screen-result" class="screen">
+      <img src="images/skor.png" alt="Permainan Selesai" class="title-img-sm" />
+
+      <div class="trophy-wrap">
+        <img src="images/trophy.png" alt="Piala" />
+      </div>
+
+      <div class="white-panel result-panel">
+        <div class="score-banner font-funtastic">
+          SKOR <span id="final-score">0</span>/100
+        </div>
+        <div class="player-meta" id="player-meta"></div>
+        <div class="status-sheet-wrap" id="status-sheet-cs">Menyimpan ke Google Sheets...</div>
+
+        <div class="result-box">
+          <img id="res-bin-img" src="images/bin-unsur.png" alt="Wadah" />
+          <ul class="result-list" id="res-list"></ul>
+        </div>
+      </div>
+
+      <div class="action-row">
+        <button class="btn btn-orange" id="btn-to-eval">Lihat Evaluasi<br>Lengkap</button>
+        <button class="btn btn-green" id="btn-to-literasi">Lanjut ke Soal</button>
+      </div>
+      <button class="btn btn-blue action-full" id="btn-back-menu">Kembali ke Menu</button>
+    </section>
+
+    <!-- LAYAR 4: EVALUASI LENGKAP -->
+    <section id="screen-evaluation" class="screen">
+      <img src="images/hasil.png" alt="Hasil Evaluasi" class="title-img-sm" />
+
+      <div class="white-panel eval-panel">
+        <div class="panel-title" style="margin-bottom: 8px;">KUNCI JAWABAN</div>
+        <div id="eval-container"></div>
+      </div>
+
+      <div class="action-row">
+        <button class="btn btn-orange" id="btn-back-result">Kembali</button>
+        <button class="btn btn-green" id="btn-eval-literasi">Lanjut ke Soal</button>
+      </div>
+      <button class="btn btn-blue action-full" id="btn-eval-menu">Kembali ke Menu</button>
+    </section>
+
+    <!-- LAYAR 5: SOAL LITERASI SAINS -->
+    <section id="screen-literasi" class="screen">
+      <div class="game-topbar">
+        <div class="topbar-left">
+          <button class="hamburger-btn" id="btn-lit-menu" aria-label="Buka Menu">
+            <span></span><span></span><span></span>
+          </button>
+          <div class="hud-info">
+            <div class="hud-score" id="lit-progress">Soal: 1/3</div>
+            <div class="hud-sub" id="lit-pertemuan-label">Pertemuan 1: Unsur</div>
+          </div>
+        </div>
+
+        <div class="game-menu-dropdown" id="lit-menu-dropdown">
+          <button class="menu-item" id="lit-menu-toggle-audio">Nyalakan Audio</button>
+          <button class="menu-item" id="lit-menu-home">Kembali ke Menu</button>
+        </div>
+      </div>
+
+      <div class="white-panel literasi-panel">
+        <div class="literasi-title-wrap">
+          <div class="literasi-main-title">SOAL LITERASI SAINS</div>
+          <div class="literasi-indikator" id="lit-indikator"></div>
+        </div>
+
+        <div class="literasi-scroll" id="lit-scroll">
+          <div class="kotak-bacaan">
+            <div class="judul-bacaan" id="lit-judul"></div>
+            <div id="lit-teks"></div>
+            <div class="tabel-wrap hidden-el" id="lit-tabel-wrap"></div>
+          </div>
+
+          <div class="teks-pertanyaan" id="lit-pertanyaan"></div>
+          <textarea class="input-jawaban-literasi" id="lit-textarea" placeholder="Ketik jawabanmu disini..."></textarea>
+        </div>
+
+        <div class="pesan-literasi" id="pesan-literasi" role="alert"></div>
+
+        <div class="nav-literasi">
+          <button class="btn btn-blue" id="btn-lit-prev">Sebelumnya</button>
+          <button class="btn btn-green btn-belum-siap" id="btn-lit-next" aria-disabled="true">Soal berikutnya</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- LAYAR 6: MISI SELESAI -->
+    <section id="screen-misi" class="screen">
+      <div class="misi-card">
+        <div class="misi-judul font-funtastic">MISI SELESAI</div>
+        <div class="misi-sub">JAWABAN ANDA<br>TERKIRIM!</div>
+        <div class="misi-info" id="status-sheet-lit">Menyimpan jawaban ke Google Sheets...</div>
+        <button class="btn btn-green btn-pulse" id="btn-misi-menu">Kembali ke Menu</button>
+      </div>
+    </section>
+  </div>
+
+  <script src="data.js"></script>
+  <script>
+    // =========================================================
+    // UTILITAS & AUDIO
+    // =========================================================
+    function escapeHtml(teks) {
+      return String(teks || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function stripHtml(teks) {
+      return String(teks || '').replace(/<[^>]+>/g, '');
+    }
+
+    function triggerShake(el) {
+      if (!el) return;
+      el.classList.remove('shake-warn');
+      void el.offsetWidth;
+      el.classList.add('shake-warn');
+    }
+
+    let audioCtx = null;
+    let isMusicOn = false;
+    let synthInterval = null;
+    let mp3Available = true;
+    const bgmAudio = document.getElementById('bgm-audio');
+    const menuToggleAudio = document.getElementById('menu-toggle-audio');
+    const litMenuToggleAudio = document.getElementById('lit-menu-toggle-audio');
+
+    bgmAudio.volume = 0.35;
+    bgmAudio.addEventListener('error', () => { mp3Available = false; });
+
+    function initAudioCtx() {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+    }
+
+    function playSfx(type) {
+      if (!isMusicOn) return;
+      initAudioCtx();
+      const now = audioCtx.currentTime;
+      if (type === 'drop') {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(520, now);
+        osc.frequency.exponentialRampToValueAtTime(780, now + 0.09);
+        gain.gain.setValueAtTime(0.14, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.12);
+      } else if (type === 'error') {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(220, now);
+        osc.frequency.exponentialRampToValueAtTime(160, now + 0.14);
+        gain.gain.setValueAtTime(0.08, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.16);
+      } else if (type === 'finish') {
+        [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+          const o = audioCtx.createOscillator();
+          const g = audioCtx.createGain();
+          o.type = 'triangle';
+          o.frequency.setValueAtTime(freq, now + i * 0.1);
+          g.gain.setValueAtTime(0.15, now + i * 0.1);
+          g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.1 + 0.25);
+          o.connect(g);
+          g.connect(audioCtx.destination);
+          o.start(now + i * 0.1);
+          o.stop(now + i * 0.1 + 0.25);
+        });
+      }
+    }
+
+    function playClickSfx() {
+      if (!isMusicOn) return;
+      initAudioCtx();
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(660, now);
+      osc.frequency.exponentialRampToValueAtTime(420, now + 0.06);
+      gain.gain.setValueAtTime(0.12, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.07);
+    }
+
+    const MELODY_NOTES = [523, 659, 784, 659, 880, 784, 659, 587, 523, 587, 659, 784, 659, 587, 523, 0];
+    let noteIndex = 0;
+
+    function startSynthBgm() {
+      if (synthInterval) return;
+      initAudioCtx();
+      synthInterval = setInterval(() => {
+        if (!isMusicOn) return;
+        const freq = MELODY_NOTES[noteIndex % MELODY_NOTES.length];
+        noteIndex++;
+        if (freq > 0) {
+          const now = audioCtx.currentTime;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, now);
+          gain.gain.setValueAtTime(0.055, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.23);
+        }
+      }, 280);
+    }
+
+    function stopSynthBgm() {
+      clearInterval(synthInterval);
+      synthInterval = null;
+    }
+
+    function setMusic(state) {
+      isMusicOn = state;
+      const label = isMusicOn ? 'Matikan Audio' : 'Nyalakan Audio';
+      menuToggleAudio.textContent = label;
+      litMenuToggleAudio.textContent = label;
+      if (isMusicOn) {
+        if (mp3Available) {
+          bgmAudio.play().catch(() => {
+            mp3Available = false;
+            startSynthBgm();
+          });
+        } else {
+          startSynthBgm();
+        }
+      } else {
+        bgmAudio.pause();
+        stopSynthBgm();
+      }
+    }
+
+    // =========================================================
+    // STATE UTAMA
+    // =========================================================
+    let selectedMode = '';
+    let selectedPertemuan = '';
+    let playerName = '';
+    let playerClass = '';
+
+    let remainingCards = [];
+    let placedCards = [];
+    let correctCount = 0;
+    let selectedCard = null;
+    let literasiIndex = 0;
+    let literasiAnswers = ['', '', ''];
+    let csSent = false;
+    let litSent = false;
+
+    const appContainer = document.getElementById('app-container');
+    const bgDepanImg = document.getElementById('bg-depan-img');
+    const inputNama = document.getElementById('input-nama');
+    const inputKelas = document.getElementById('input-kelas');
+    const selectMode = document.getElementById('select-mode');
+    const selectPertemuan = document.getElementById('select-pertemuan');
+    const validasiStart = document.getElementById('validasi-start');
+    const btnFinish = document.getElementById('btn-finish');
+    const btnLitNext = document.getElementById('btn-lit-next');
+    const litTextarea = document.getElementById('lit-textarea');
+    const pesanLiterasi = document.getElementById('pesan-literasi');
+
+    const gameMenuDropdown = document.getElementById('game-menu-dropdown');
+    const litMenuDropdown = document.getElementById('lit-menu-dropdown');
+    const btnGameMenu = document.getElementById('btn-game-menu');
+    const btnLitMenu = document.getElementById('btn-lit-menu');
+
+    function getPertemuan() {
+      return DATA_PERTEMUAN[selectedPertemuan] || DATA_PERTEMUAN.p1;
+    }
+
+    function applyPertemuanTheme(pertemuanId) {
+      selectPertemuan.classList.remove('pertemuan-p1', 'pertemuan-p2', 'pertemuan-p3');
+      if (!pertemuanId || !DATA_PERTEMUAN[pertemuanId]) {
+        appContainer.setAttribute('data-theme', 'biru');
+        document.body.setAttribute('data-theme', 'biru');
+        bgDepanImg.src = 'images/bg_dpn-biru.png';
+        return;
+      }
+      const p = DATA_PERTEMUAN[pertemuanId];
+      appContainer.setAttribute('data-theme', p.tema);
+      document.body.setAttribute('data-theme', p.tema);
+      bgDepanImg.src = p.bgDepan;
+      selectPertemuan.classList.add(`pertemuan-${pertemuanId}`);
+    }
+
+    function clearStartError(el) {
+      el.classList.remove('field-invalid');
+      const masihAdaInvalid = document.querySelector('#start-form-card .field-invalid');
+      if (!masihAdaInvalid) {
+        validasiStart.classList.remove('tampil');
+        validasiStart.textContent = '';
+      }
+    }
+
+    inputNama.addEventListener('input', () => clearStartError(inputNama));
+    inputKelas.addEventListener('input', () => clearStartError(inputKelas));
+    selectMode.addEventListener('change', () => {
+      playClickSfx();
+      selectedMode = selectMode.value;
+      clearStartError(selectMode);
+    });
+    selectPertemuan.addEventListener('change', () => {
+      playClickSfx();
+      selectedPertemuan = selectPertemuan.value;
+      applyPertemuanTheme(selectedPertemuan);
+      clearStartError(selectPertemuan);
+    });
+
+    function closeAllMenus() {
+      gameMenuDropdown.classList.remove('open');
+      litMenuDropdown.classList.remove('open');
+    }
+
+    btnGameMenu.addEventListener('click', (e) => {
+      e.stopPropagation();
+      playClickSfx();
+      litMenuDropdown.classList.remove('open');
+      gameMenuDropdown.classList.toggle('open');
+    });
+
+    btnLitMenu.addEventListener('click', (e) => {
+      e.stopPropagation();
+      playClickSfx();
+      gameMenuDropdown.classList.remove('open');
+      litMenuDropdown.classList.toggle('open');
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!gameMenuDropdown.contains(e.target) && !btnGameMenu.contains(e.target)) {
+        gameMenuDropdown.classList.remove('open');
+      }
+      if (!litMenuDropdown.contains(e.target) && !btnLitMenu.contains(e.target)) {
+        litMenuDropdown.classList.remove('open');
+      }
+    });
+
+    menuToggleAudio.addEventListener('click', (e) => { e.stopPropagation(); setMusic(!isMusicOn); });
+    litMenuToggleAudio.addEventListener('click', (e) => { e.stopPropagation(); setMusic(!isMusicOn); });
+
+    document.getElementById('menu-reset').addEventListener('click', () => {
+      playClickSfx();
+      closeAllMenus();
+      startCardSort();
+    });
+
+    document.getElementById('menu-home').addEventListener('click', () => {
+      playClickSfx();
+      closeAllMenus();
+      showScreen('screen-start');
+    });
+
+    document.getElementById('lit-menu-home').addEventListener('click', () => {
+      playClickSfx();
+      closeAllMenus();
+      showScreen('screen-start');
+    });
+
+    function showScreen(id) {
+      closeAllMenus();
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+      document.getElementById('scientist-layer').classList.toggle('hidden', id !== 'screen-start');
+    }
+
+    // =========================================================
+    // GOOGLE SHEETS
+    // =========================================================
+    async function kirimKeSheet(payload, statusEl) {
+      if (!GOOGLE_SCRIPT_URL || GOOGLE_SCRIPT_URL === 'PASTE_URL_WEB_APP_APPS_SCRIPT_DI_SINI') {
+        statusEl.className = statusEl.id === 'status-sheet-cs' ? 'status-sheet-wrap' : 'misi-info';
+        statusEl.textContent = 'Mode lokal: isi GOOGLE_SCRIPT_URL di data.js untuk menyimpan ke Google Sheets.';
+        return true;
+      }
+
+      statusEl.className = statusEl.id === 'status-sheet-cs' ? 'status-sheet-wrap' : 'misi-info';
+      statusEl.textContent = 'Menyimpan ke Google Sheets...';
+
+      try {
+        const res = await fetch(GOOGLE_SCRIPT_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(Object.assign({ action: 'save' }, payload))
+        });
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status}`);
+        }
+        const text = await res.text();
+        let json;
+        try {
+          json = JSON.parse(text);
+        } catch (parseErr) {
+          throw new Error('Respons server bukan JSON.');
+        }
+        if (json.status !== 'ok') {
+          throw new Error(json.message || 'Gagal menyimpan data di server.');
+        }
+        statusEl.className = statusEl.id === 'status-sheet-cs' ? 'status-sheet-wrap ok' : 'misi-info';
+        statusEl.style.color = '';
+        statusEl.textContent = payload.jenis === 'cardsort'
+          ? `Tersimpan di Google Sheets (Benar: ${payload.cardSortBenar}).`
+          : 'Jawaban berhasil dikirim ke Google Sheets (tab Hasil_Game).';
+        return true;
+      } catch (err) {
+        statusEl.className = statusEl.id === 'status-sheet-cs' ? 'status-sheet-wrap err' : 'misi-info';
+        if (statusEl.id !== 'status-sheet-cs') statusEl.style.color = '#dc2626';
+        statusEl.textContent = err && err.message
+          ? `Gagal mengirim ke Google Sheets (${err.message}).`
+          : 'Gagal mengirim ke Google Sheets. Periksa koneksi internet atau URL Apps Script.';
+        return false;
+      }
+    }
+
+    // =========================================================
+    // GAME CARD SORT (20 KARTU -> 1 WADAH 0/10)
+    // =========================================================
+    function buildDeck(p) {
+      const kunciSet = new Set(p.kunciCardSort);
+      return p.deck.map((key, idx) => {
+        const info = KATALOG_KARTU[key];
+        const rumusPlain = stripHtml(info.rumus);
+        return {
+          id: idx + 1,
+          key: key,
+          isCorrect: kunciSet.has(key),
+          nama: info.nama,
+          rumus: info.rumus,
+          namaPanjang: info.nama.length >= 15,
+          rumusPanjang: rumusPlain.length >= 9,
+          gambar: info.gambar,
+          listHtml: info.rumus ? `${info.nama} ${info.rumus}` : info.nama
+        };
+      });
+    }
+
+    function startCardSort() {
+      const p = getPertemuan();
+      remainingCards = buildDeck(p);
+      placedCards = [];
+      correctCount = 0;
+      selectedCard = null;
+      csSent = false;
+
+      document.getElementById('game-pertemuan-label').textContent = p.labelTombol;
+      document.getElementById('target-bin-img').src = p.wadahImg;
+      document.getElementById('target-bin-img').alt = p.wadahLabel;
+      document.getElementById('game-panel-desc').textContent = p.instruksi;
+
+      const pesanEl = document.getElementById('pesan-wadah');
+      pesanEl.className = 'pesan-wadah';
+      pesanEl.textContent = '';
+
+      updateCardSortHUD();
+      renderCards();
+      showScreen('screen-game');
+    }
+
+    function updateCardSortHUD() {
+      const p = getPertemuan();
+      document.getElementById('live-score').textContent = correctCount * 10;
+      document.getElementById('target-bin-count').textContent = `${placedCards.length}/${p.targetJumlah}`;
+
+      const selesai = placedCards.length >= p.targetJumlah;
+      btnFinish.classList.toggle('btn-belum-siap', !selesai);
+      btnFinish.setAttribute('aria-disabled', String(!selesai));
+    }
+
+    function placeCard(card) {
+      const p = getPertemuan();
+      const pesanEl = document.getElementById('pesan-wadah');
+      if (placedCards.length >= p.targetJumlah) {
+        pesanEl.className = 'pesan-wadah ok-msg';
+        pesanEl.textContent = `Wadah sudah penuh (${p.targetJumlah}/${p.targetJumlah}). Tekan Selesai untuk melihat skor.`;
+        selectedCard = null;
+        renderCards();
+        return;
+      }
+
+      placedCards.push(card);
+      if (card.isCorrect) correctCount++;
+      remainingCards = remainingCards.filter(c => c.id !== card.id);
+      selectedCard = null;
+
+      if (placedCards.length >= p.targetJumlah) {
+        pesanEl.className = 'pesan-wadah ok-msg';
+        pesanEl.textContent = `Semua ${p.targetJumlah} kartu sudah masuk. Tekan Selesai untuk melihat hasil.`;
+      } else {
+        pesanEl.className = 'pesan-wadah';
+        pesanEl.textContent = '';
+      }
+
+      updateCardSortHUD();
+      renderCards();
+      playSfx('drop');
+
+      const binEl = document.getElementById('target-bin');
+      binEl.classList.remove('just-dropped');
+      void binEl.offsetWidth;
+      binEl.classList.add('just-dropped');
+    }
+
+    function renderCards() {
+      const grid = document.getElementById('cards-grid');
+      grid.innerHTML = '';
+
+      remainingCards.forEach(card => {
+        const el = document.createElement('div');
+        el.className = 'card-item';
+        el.dataset.id = card.id;
+
+        const labelDiv = document.createElement('div');
+        labelDiv.className = 'kartu-label';
+
+        const namaSpan = document.createElement('span');
+        namaSpan.className = 'kartu-nama' + (card.namaPanjang ? ' nama-panjang' : '');
+        namaSpan.textContent = card.nama;
+        labelDiv.appendChild(namaSpan);
+
+        if (card.rumus) {
+          const rumusSpan = document.createElement('span');
+          rumusSpan.className = 'formula' + (card.rumusPanjang ? ' formula-panjang' : '');
+          rumusSpan.innerHTML = card.rumus;
+          labelDiv.appendChild(rumusSpan);
+        }
+
+        if (USE_CARD_IMAGES && card.gambar) {
+          const fotoWrap = document.createElement('div');
+          fotoWrap.className = 'kartu-foto-wrap';
+
+          const img = document.createElement('img');
+          img.src = card.gambar;
+          img.alt = card.nama;
+          img.className = 'kartu-img';
+          img.onerror = () => {
+            fotoWrap.remove();
+            el.classList.add('tanpa-foto');
+          };
+
+          fotoWrap.appendChild(img);
+          el.appendChild(fotoWrap);
+        } else {
+          el.classList.add('tanpa-foto');
+        }
+
+        el.appendChild(labelDiv);
+
+        if (selectedCard && selectedCard.id === card.id) {
+          el.classList.add('terpilih');
+        }
+
+        attachPointerDrag(el, card);
+        grid.appendChild(el);
+      });
+    }
+
+    function attachPointerDrag(el, card) {
+      el.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        closeAllMenus();
+
+        const startX = e.clientX;
+        const startY = e.clientY;
+        const cardRect = el.getBoundingClientRect();
+        let ghost = null;
+        let moved = false;
+        const binEl = document.getElementById('target-bin');
+
+        const onPointerMove = (ev) => {
+          const dist = Math.hypot(ev.clientX - startX, ev.clientY - startY);
+          if (!moved && dist > 6) {
+            moved = true;
+            ghost = el.cloneNode(true);
+            ghost.classList.remove('terpilih');
+            ghost.classList.add('dragging-ghost');
+            ghost.style.width = cardRect.width + 'px';
+            ghost.style.height = cardRect.height + 'px';
+            document.body.appendChild(ghost);
+            el.classList.add('placeholder');
+          }
+          if (ghost) {
+            ghost.style.left = (ev.clientX - ghost.offsetWidth / 2) + 'px';
+            ghost.style.top = (ev.clientY - ghost.offsetHeight / 2) + 'px';
+            const rect = binEl.getBoundingClientRect();
+            const isOver = ev.clientX >= rect.left && ev.clientX <= rect.right &&
+                           ev.clientY >= rect.top && ev.clientY <= rect.bottom;
+            binEl.classList.toggle('drag-over', isOver);
+          }
+        };
+
+        const cleanupDrag = () => {
+          window.removeEventListener('pointermove', onPointerMove);
+          window.removeEventListener('pointerup', onPointerUp);
+          window.removeEventListener('pointercancel', onPointerCancel);
+          binEl.classList.remove('drag-over');
+          if (ghost) {
+            ghost.remove();
+            ghost = null;
+          }
+          el.classList.remove('placeholder');
+        };
+
+        const onPointerCancel = () => {
+          cleanupDrag();
+        };
+
+        const onPointerUp = (ev) => {
+          const rect = binEl.getBoundingClientRect();
+          const droppedInBin = moved && ghost &&
+                               ev.clientX >= rect.left && ev.clientX <= rect.right &&
+                               ev.clientY >= rect.top && ev.clientY <= rect.bottom;
+          cleanupDrag();
+
+          if (moved) {
+            if (droppedInBin) {
+              placeCard(card);
+            }
+          } else {
+            selectedCard = (selectedCard && selectedCard.id === card.id) ? null : card;
+            renderCards();
+            playClickSfx();
+          }
+        };
+
+        window.addEventListener('pointermove', onPointerMove);
+        window.addEventListener('pointerup', onPointerUp);
+        window.addEventListener('pointercancel', onPointerCancel);
+      });
+    }
+
+    document.getElementById('target-bin').addEventListener('click', () => {
+      if (selectedCard) placeCard(selectedCard);
+    });
+
+    function finishCardSort() {
+      const p = getPertemuan();
+      const pesanEl = document.getElementById('pesan-wadah');
+
+      // Validasi: tidak boleh selesai/lanjut sebelum semua 10 kartu dimasukkan
+      if (placedCards.length < p.targetJumlah) {
+        const sisa = p.targetJumlah - placedCards.length;
+        pesanEl.className = 'pesan-wadah error-msg';
+        pesanEl.textContent = `Belum selesai! Masukkan ${sisa} kartu lagi (${placedCards.length}/${p.targetJumlah}) ke wadah sebelum menekan Selesai.`;
+        playSfx('error');
+        triggerShake(pesanEl);
+        triggerShake(btnFinish);
+        return;
+      }
+
+      playSfx('finish');
+
+      document.getElementById('final-score').textContent = correctCount * 10;
+      document.getElementById('player-meta').textContent =
+        `${playerName} | Kelas ${playerClass} | ${p.labelSheet}`;
+      document.getElementById('res-bin-img').src = p.wadahImg;
+
+      const ul = document.getElementById('res-list');
+      ul.innerHTML = '';
+
+      placedCards.forEach((card, idx) => {
+        const li = document.createElement('li');
+        li.className = card.isCorrect ? 'benar' : 'salah';
+        li.innerHTML = `
+          <span>${idx + 1}. ${card.listHtml}</span>
+          <span class="tag-status ${card.isCorrect ? 'benar' : 'salah'}">${card.isCorrect ? 'Benar' : 'Salah'}</span>
+        `;
+        ul.appendChild(li);
+      });
+
+      renderEvaluasi();
+      showScreen('screen-result');
+
+      if (!csSent) {
+        csSent = true;
+        const payload = {
+          jenis: 'cardsort',
+          nama: playerName,
+          kelas: playerClass,
+          pertemuan: p.labelSheet,
+          cardSortBenar: correctCount
+        };
+        kirimKeSheet(payload, document.getElementById('status-sheet-cs'));
+      }
+    }
+
+    function renderEvaluasi() {
+      const p = getPertemuan();
+      const container = document.getElementById('eval-container');
+      container.innerHTML = p.evaluasi.map(sec => `
+        <div class="eval-box">
+          <div class="eval-box-title">${sec.judul}</div>
+          <ul class="eval-list">
+            ${sec.poin.map(item => `<li>${item}</li>`).join('')}
+          </ul>
+        </div>
+      `).join('');
+    }
+
+    // =========================================================
+    // SOAL TES LITERASI SAINS (3 SOAL PER PERTEMUAN)
+    // =========================================================
+    function updateLiterasiButtonState() {
+      const terisi = litTextarea.value.trim().length > 0;
+      btnLitNext.classList.toggle('btn-belum-siap', !terisi);
+      btnLitNext.setAttribute('aria-disabled', String(!terisi));
+    }
+
+    function clearLiterasiError() {
+      litTextarea.classList.remove('field-invalid');
+      pesanLiterasi.classList.remove('tampil');
+      pesanLiterasi.textContent = '';
+    }
+
+    function showLiterasiError(msg) {
+      litTextarea.classList.add('field-invalid');
+      pesanLiterasi.textContent = msg;
+      pesanLiterasi.classList.add('tampil');
+      playSfx('error');
+      triggerShake(pesanLiterasi);
+      triggerShake(btnLitNext);
+      litTextarea.focus();
+    }
+
+    function startLiterasi() {
+      literasiIndex = 0;
+      literasiAnswers = ['', '', ''];
+      litSent = false;
+      clearLiterasiError();
+      renderLiterasiQuestion();
+      showScreen('screen-literasi');
+    }
+
+    function renderLiterasiQuestion() {
+      const p = getPertemuan();
+      const soal = p.literasi[literasiIndex];
+
+      document.getElementById('lit-progress').textContent = `Soal: ${literasiIndex + 1}/${p.literasi.length}`;
+      document.getElementById('lit-pertemuan-label').textContent = p.labelTombol;
+      document.getElementById('lit-indikator').textContent = soal.indikator;
+      document.getElementById('lit-judul').textContent = soal.judul;
+      document.getElementById('lit-teks').innerHTML = soal.teks.map(t => `<p style="margin-bottom:4px;">${t}</p>`).join('');
+      document.getElementById('lit-pertanyaan').innerHTML = soal.pertanyaan;
+
+      const tabelWrap = document.getElementById('lit-tabel-wrap');
+      if (soal.tabel) {
+        const thead = `<tr>${soal.tabel.headers.map(h => `<th>${escapeHtml(h)}</th>`).join('')}</tr>`;
+        const tbody = soal.tabel.rows
+          .map(r => `<tr>${r.map(cell => `<td>${escapeHtml(cell)}</td>`).join('')}</tr>`)
+          .join('');
+        tabelWrap.innerHTML = `<table class="tabel-literasi"><thead>${thead}</thead><tbody>${tbody}</tbody></table>`;
+        tabelWrap.classList.remove('hidden-el');
+      } else {
+        tabelWrap.innerHTML = '';
+        tabelWrap.classList.add('hidden-el');
+      }
+
+      litTextarea.value = literasiAnswers[literasiIndex] || '';
+      clearLiterasiError();
+      updateLiterasiButtonState();
+
+      document.getElementById('btn-lit-prev').disabled = literasiIndex === 0;
+      btnLitNext.textContent =
+        literasiIndex === p.literasi.length - 1 ? 'Selesai' : 'Soal berikutnya';
+      document.getElementById('lit-scroll').scrollTop = 0;
+    }
+
+    litTextarea.addEventListener('input', (e) => {
+      literasiAnswers[literasiIndex] = e.target.value;
+      if (e.target.value.trim().length > 0) {
+        clearLiterasiError();
+      }
+      updateLiterasiButtonState();
+    });
+
+    function finishLiterasi() {
+      playSfx('finish');
+      const p = getPertemuan();
+      showScreen('screen-misi');
+
+      if (!litSent) {
+        litSent = true;
+        const payload = {
+          jenis: 'literasi',
+          nama: playerName,
+          kelas: playerClass,
+          pertemuan: p.labelSheet,
+          jawaban1: (literasiAnswers[0] || '').trim(),
+          jawaban2: (literasiAnswers[1] || '').trim(),
+          jawaban3: (literasiAnswers[2] || '').trim()
+        };
+        kirimKeSheet(payload, document.getElementById('status-sheet-lit'));
+      }
+    }
+
+    // =========================================================
+    // EVENT LISTENER TOMBOL
+    // =========================================================
+    document.querySelectorAll('.btn').forEach(btn => {
+      btn.addEventListener('pointerdown', (e) => {
+        const rect = btn.getBoundingClientRect();
+        const size = Math.max(rect.width, rect.height);
+        const ripple = document.createElement('span');
+        ripple.className = 'btn-ripple';
+        ripple.style.width = ripple.style.height = size + 'px';
+        ripple.style.left = (e.clientX - rect.left - size / 2) + 'px';
+        ripple.style.top = (e.clientY - rect.top - size / 2) + 'px';
+        btn.appendChild(ripple);
+        setTimeout(() => ripple.remove(), 500);
+        btn.classList.remove('clicked-pop');
+        void btn.offsetWidth;
+        btn.classList.add('clicked-pop');
+        playClickSfx();
+      });
+    });
+
+    document.getElementById('btn-start').addEventListener('click', () => {
+      const nama = inputNama.value.trim();
+      const kelas = inputKelas.value.trim();
+      const mode = selectMode.value;
+      const pertemuan = selectPertemuan.value;
+
+      const kurang = [];
+      let firstEl = null;
+
+      if (!nama) {
+        kurang.push('Nama');
+        inputNama.classList.add('field-invalid');
+        firstEl = firstEl || inputNama;
+      }
+      if (!kelas) {
+        kurang.push('Kelas');
+        inputKelas.classList.add('field-invalid');
+        firstEl = firstEl || inputKelas;
+      }
+      if (!mode) {
+        kurang.push('Mode');
+        selectMode.classList.add('field-invalid');
+        firstEl = firstEl || selectMode;
+      }
+      if (!pertemuan) {
+        kurang.push('Pertemuan');
+        selectPertemuan.classList.add('field-invalid');
+        firstEl = firstEl || selectPertemuan;
+      }
+
+      if (kurang.length > 0) {
+        validasiStart.textContent = `Belum lengkap! Mohon isi/pilih: ${kurang.join(', ')}.`;
+        validasiStart.classList.add('tampil');
+        playSfx('error');
+        triggerShake(validasiStart);
+        if (firstEl) firstEl.focus();
+        return;
+      }
+
+      playerName = nama;
+      playerClass = kelas;
+      selectedMode = mode;
+      selectedPertemuan = pertemuan;
+      applyPertemuanTheme(pertemuan);
+
+      if (!isMusicOn) setMusic(true);
+
+      if (selectedMode === 'cardsort') {
+        startCardSort();
+      } else {
+        startLiterasi();
+      }
+    });
+
+    btnFinish.addEventListener('click', finishCardSort);
+    document.getElementById('btn-to-eval').addEventListener('click', () => showScreen('screen-evaluation'));
+    document.getElementById('btn-to-literasi').addEventListener('click', startLiterasi);
+    document.getElementById('btn-back-result').addEventListener('click', () => showScreen('screen-result'));
+    document.getElementById('btn-eval-literasi').addEventListener('click', startLiterasi);
+    document.getElementById('btn-back-menu').addEventListener('click', () => showScreen('screen-start'));
+    document.getElementById('btn-eval-menu').addEventListener('click', () => showScreen('screen-start'));
+    document.getElementById('btn-misi-menu').addEventListener('click', () => showScreen('screen-start'));
+
+    document.getElementById('btn-lit-prev').addEventListener('click', () => {
+      literasiAnswers[literasiIndex] = litTextarea.value;
+      if (literasiIndex > 0) {
+        literasiIndex--;
+        renderLiterasiQuestion();
+      }
+    });
+
+    btnLitNext.addEventListener('click', () => {
+      const p = getPertemuan();
+      const isiSekarang = litTextarea.value.trim();
+      literasiAnswers[literasiIndex] = litTextarea.value;
+
+      // Validasi soal aktif harus diisi sebelum lanjut
+      if (!isiSekarang) {
+        showLiterasiError(`Jawaban Soal ${literasiIndex + 1} belum diisi. Lengkapi terlebih dahulu sebelum lanjut.`);
+        return;
+      }
+
+      if (literasiIndex < p.literasi.length - 1) {
+        literasiIndex++;
+        renderLiterasiQuestion();
+      } else {
+        // Validasi ulang seluruh 3 soal sebelum dikirim
+        for (let i = 0; i < p.literasi.length; i++) {
+          if (!(literasiAnswers[i] || '').trim()) {
+            literasiIndex = i;
+            renderLiterasiQuestion();
+            showLiterasiError(`Jawaban Soal ${i + 1} belum diisi. Semua soal wajib dijawab sebelum mengirim.`);
+            return;
+          }
+        }
+        finishLiterasi();
+      }
+    });
+
+    applyPertemuanTheme('');
+  </script>
+</body>
+</html>
